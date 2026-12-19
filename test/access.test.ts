@@ -47,6 +47,7 @@ function setup() {
   };
   return {
     store,
+    chain,
     app: createApp(store, chain as any, admin),
     setProof: (p: Attestation) => {
       proof = p;
@@ -167,7 +168,7 @@ describe("wallet-bound access flow", () => {
       ).status,
     ).toBe(401);
   });
-  it("fails closed on chain outages without consuming the challenge", async () => {
+  it("rejects expired challenges", async () => {
     const { app, store } = setup();
     const l = await login(app);
     store.db
@@ -207,4 +208,14 @@ describe("wallet-bound access flow", () => {
       .set("Origin", "https://evil.example");
     expect(blocked.headers["access-control-allow-origin"]).toBeUndefined();
   });
+});
+
+it("fails closed on a chain outage without consuming a valid challenge", async () => {
+  const { app, store, chain } = setup();
+  const l = await login(app);
+  chain.attestation = async () => {
+    throw new Error("RPC unavailable");
+  };
+  expect((await l.verify()).status).toBe(502);
+  expect(store.challenge(l.challenge.id).used).toBe(0);
 });

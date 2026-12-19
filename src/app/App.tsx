@@ -69,7 +69,10 @@ export default function App() {
     void api("catalog")
       .then((c) => {
         setCatalog(c);
-        if (c.issuers[0]) setIssuer(c.issuers[0].address);
+        const suggested =
+          c.issuers.find((i: any) => i.name === "testnetfaucet") ||
+          c.issuers[0];
+        if (suggested) setIssuer(suggested.address);
       })
       .catch((e) => setError(e.message));
     void api("policies")
@@ -112,8 +115,16 @@ export default function App() {
         transport: custom(provider),
       });
       const [address] = await wallet.requestAddresses();
-      if ((await wallet.getChainId()) !== 91342)
-        await wallet.switchChain({ id: 91342 });
+      if ((await wallet.getChainId()) !== 91342) {
+        try {
+          await wallet.switchChain({ id: 91342 });
+        } catch (e: any) {
+          if (e.code === 4902 || e.cause?.code === 4902) {
+            await wallet.addChain({ chain: giwaSepolia });
+            await wallet.switchChain({ id: 91342 });
+          } else throw e;
+        }
+      }
       const c = await api("challenge", {
         policyId: selected,
         address,
