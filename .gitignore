@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.env*
+!.env.example
+*.log
+coverage/
+.cache/
+.data/
+playwright-report/
+test-results/
+artifacts/
+cache/
+out/
+broadcast/
+plans/
+*.db*
+*.sqlite*
